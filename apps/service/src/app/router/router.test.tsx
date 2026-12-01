@@ -46,11 +46,17 @@ describe('router', () => {
       expect(getHeading('지도 홈')).toBeInTheDocument();
       expect(getHeading('장소 상세')).toBeInTheDocument();
     });
+
+    it('/map/place/:id의 장소 코드가 정수 표기가 아니면 지도 홈은 그대로 두고 상세 자리에 없는 장소 안내를 렌더합니다', () => {
+      renderAt('/map/place/abc');
+
+      expect(getHeading('지도 홈')).toBeInTheDocument();
+      expect(getHeading('종료되었거나 없는 장소예요')).toBeInTheDocument();
+    });
   });
 
   describe('정의되지 않은 경로로 접속했을 때', () => {
-    // /map/place/abc 는 경로 모양은 맞지만 장소 코드가 정수 표기가 아니어서 없는 페이지로 본다
-    it.each(['/unknown', '/map/unknown', '/map/place', '/map/place/abc'])(
+    it.each(['/unknown', '/map/unknown', '/map/place'])(
       '%s에서는 지도 홈 없이 404 안내 화면만 렌더합니다',
       (path) => {
         renderAt(path);
