@@ -1,26 +1,37 @@
-import { getRadiusToWiden, type SearchedPlaceCount } from './getRadiusToWiden';
+import { type Radius, RADIUS_OPTIONS } from '@/shared/model';
 
 /*
- * wideningRadius: 반경 안에 장소가 없어 다음 반경으로 넓히는 중이다. 곧 다시 받으므로 화면은 로딩처럼 보여준다
- * noPlacesNearby: 가장 넓은 반경에서도 장소가 없다
- * noPlacesInCategories: 장소는 있지만 고른 카테고리에 맞는 장소가 없다. "전체 보기"로 회복한다
+ * noPlacesInRadius: 반경 안에 장소가 없다. 화면은 "[거리 500m로 넓히기]" 버튼을 보여주고, 누르면 radiusToWiden 으로 반경을 바꾼다(setRadius).
+ *   반경은 사용자가 눌러야 넓힌다. 자동으로 넓히면 사용자가 고른 반경이 말없이 바뀐다
+ * noPlacesNearby: 가장 넓은 반경(2km)에서도 장소가 없다. 더 넓힐 수 없다
+ * noPlacesInCategories: 장소는 있지만 고른 카테고리에 맞는 장소가 없다. "전체 보기"(clearCategories)로 회복한다
  */
 export type EmptyResult =
-  'wideningRadius' | 'noPlacesNearby' | 'noPlacesInCategories';
+  | { type: 'noPlacesInRadius'; radiusToWiden: Radius }
+  | { type: 'noPlacesNearby' }
+  | { type: 'noPlacesInCategories' };
 
-// 장소 목록이 비었을 때 어떤 빈 결과인지 알려준다. 비지 않았으면 null 이다
+/*
+ * 장소 목록이 비었을 때 어떤 빈 결과인지 알려준다. 비지 않았으면 null 이다.
+ * radius 는 지금 고른 반경이 아니라 장소 목록을 받은 반경을 넘긴다. 넓힌 반경으로 받기 전의 지난 결과에 새 반경을 붙이면 한 단계 더 넓은 반경을 알리게 된다
+ */
 export function getEmptyResult({
   placeCount,
-  categoryPlaceCount,
+  selectedCategoryPlaceCount,
   radius,
-}: SearchedPlaceCount & { categoryPlaceCount: number }): EmptyResult | null {
+}: {
+  placeCount: number;
+  selectedCategoryPlaceCount: number;
+  radius: Radius;
+}): EmptyResult | null {
   if (placeCount === 0) {
-    return getRadiusToWiden({ placeCount, radius }) === null
-      ? 'noPlacesNearby'
-      : 'wideningRadius';
+    const radiusToWiden = RADIUS_OPTIONS.at(RADIUS_OPTIONS.indexOf(radius) + 1);
+    return radiusToWiden === undefined
+      ? { type: 'noPlacesNearby' }
+      : { type: 'noPlacesInRadius', radiusToWiden };
   }
-  if (categoryPlaceCount === 0) {
-    return 'noPlacesInCategories';
+  if (selectedCategoryPlaceCount === 0) {
+    return { type: 'noPlacesInCategories' };
   }
 
   return null;
