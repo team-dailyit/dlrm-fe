@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { mockServer } from '@/shared/testing/mockServer';
 
-import { getPlaceDetail, getPlaces } from './placeApi';
+import { getPlaceById, getPlaces } from './placeApi';
 import {
   placeDetailHandler,
   PLACES_RESPONSE,
@@ -114,15 +114,15 @@ describe('getPlaces', () => {
   });
 });
 
-describe('getPlaceDetail', () => {
+describe('getPlaceById', () => {
   // 요청한 장소 코드의 상세를 응답하는 MSW 핸들러를 등록한다. 다른 장소가 오면 장소 코드를 잘못 보낸 것이다
   beforeEach(() => {
     mockServer.use(placeDetailHandler);
   });
 
-  // 영업시간 변환은 getPlaces 와 같은 함수를 쓰므로, 상세에만 있는 필드를 중심으로 본다
+  // 목록과 같은 변환을 쓰는 필드도 상세에서 그대로 바뀌는지 함께 본다. 영업시간 변환은 getPlaces 테스트가 지킨다
   it('장소 코드로 상세를 요청하고, 주소·SNS·홈페이지·키워드를 함께 바꿔 돌려줍니다', async () => {
-    const placeDetail = await getPlaceDetail(9_000_000_000_101);
+    const placeDetail = await getPlaceById(9_000_000_000_101);
 
     expect(placeDetail).toMatchObject({
       placeId: 9_000_000_000_101,
@@ -142,7 +142,7 @@ describe('getPlaceDetail', () => {
   });
 
   it('SNS·홈페이지가 없는 장소는 null 로, 키워드가 없는 장소는 빈 목록으로 돌려줍니다', async () => {
-    const placeDetail = await getPlaceDetail(9_000_000_000_102);
+    const placeDetail = await getPlaceById(9_000_000_000_102);
 
     expect(placeDetail).toMatchObject({
       snsUrl: null,

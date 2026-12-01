@@ -112,7 +112,7 @@ function toPlaceDetail(response: PlaceDetailResponse): PlaceDetail {
   };
 }
 
-export async function getPlaceDetail(placeId: number): Promise<PlaceDetail> {
+export async function getPlaceById(placeId: number): Promise<PlaceDetail> {
   const response = await apiClient.get<PlaceDetailResponse>(
     `/places/${placeId}`,
   );

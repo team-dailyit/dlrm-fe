@@ -5,7 +5,7 @@ import { toApiUrl } from '@/shared/api';
 import type { PlaceDetailResponse, PlacesResponse } from './placeApi';
 
 export const PLACES_URL = toApiUrl('/places');
-export const PLACE_DETAIL_URL = toApiUrl('/places/:id');
+const PLACE_DETAIL_URL = toApiUrl('/places/:id');
 
 // 테스트와 개발 서버(MSW)가 함께 쓰는 장소 목록 API 응답 예시다. 백엔드 스펙(GET /places) 형태를 그대로 따르고, 서버가 가까운 순으로 정렬해 주고, operating_hours 는 항상 월~일 7개를 준다
 export const PLACES_RESPONSE: PlacesResponse = {
@@ -147,7 +147,7 @@ const [MARIO_POPUP, BOOKSTORE] = PLACES_RESPONSE.places.map(
     operating_hours,
   }),
 );
-export const PLACE_DETAIL_RESPONSES: PlaceDetailResponse[] = [
+const PLACE_DETAIL_RESPONSES: PlaceDetailResponse[] = [
   {
     ...MARIO_POPUP,
     address: '서울 성동구 연무장7길 10',
