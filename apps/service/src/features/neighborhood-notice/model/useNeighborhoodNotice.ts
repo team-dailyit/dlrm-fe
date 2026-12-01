@@ -11,67 +11,60 @@ import {
 
 import { useNeighborhoodNoticeStore } from './neighborhoodNoticeStore';
 
-type UseNeighborhoodNoticeOptions = {
-  // 기준 변경 시트 열림 상태는 지도 홈이 가지므로, 위치를 받지 못했을 때 시트를 여는 동작은 콜백으로 받는다
-  onLocationFailed: () => void;
-};
-
 /*
  * 동네 기준으로 보고 있을 때 "내 위치로 보기"를 권하는 안내.
- * 위치를 받으면 동네 기준에서 벗어나 안내 배너가 사라지므로, 바꿨다는 안내 상태를 지키도록 배너가 아니라 지도 홈에서 호출한다
+ * 안내가 화면을 크게 바꾸지 않도록, 위치를 받지 못해도 다른 화면(기준 변경 시트 등)을 열지 않고 못 받았다는 상태만 알린다.
+ * 위치를 기다리는 동안 기준 변경 시트로 기준을 바꿀 수 있도록 지도 홈에서 호출한다
  */
-export function useNeighborhoodNotice({
-  onLocationFailed,
-}: UseNeighborhoodNoticeOptions) {
-  const { permissionState, isRequesting, requestLocation } =
-    useLocationPermission();
-  const isNeighborhoodReference = useReferencePointStore(
-    (state) => state.referencePoint?.type === 'neighborhood',
+export function useNeighborhoodNotice() {
+  const { isRequesting, requestLocation } = useLocationPermission();
+  const referencePoint = useReferencePointStore(
+    (state) => state.referencePoint,
   );
   const isDismissed = useNeighborhoodNoticeStore((state) => state.isDismissed);
   const dismissNotice = useNeighborhoodNoticeStore((state) => state.dismiss);
-  const [hasSwitchedToCurrentLocation, setHasSwitchedToCurrentLocation] =
-    useState(false);
+  // 어느 기준에서 위치를 못 받았는지 기억해, 기준이 바뀌면 지난 실패를 새 안내에 붙이지 않는다
+  const [failedReferencePoint, setFailedReferencePoint] =
+    useState<ReferencePoint | null>(null);
   const requestedReferencePointRef = useRef<ReferencePoint | null>(null);
 
-  // 다시 동네 기준으로 돌아가면 "내 위치 기준으로 바꿨어요"는 더 맞지 않는다
-  if (hasSwitchedToCurrentLocation && isNeighborhoodReference) {
-    setHasSwitchedToCurrentLocation(false);
-  }
-
   /*
-   * 위치를 받지 못하면(거부·시간 초과·미지원·오류) 기준은 그대로 두고 다른 기준을 고르도록 시트를 연다.
+   * 위치를 받지 못하면(거부·시간 초과·미지원·오류) 기준은 그대로 둔다.
    * 지도 홈은 위치를 기다리는 동안에도 화면에 남아 있으므로, 그 사이 사용자가 다른 기준을 골랐으면 그 선택을 덮어쓰지 않는다
    */
   const applyLocationResult = useLocationResultHandler(
     requestLocation,
     (result) => {
-      const { referencePoint, selectCurrentLocation } =
+      const { referencePoint: current, selectCurrentLocation } =
         useReferencePointStore.getState();
-      if (referencePoint !== requestedReferencePointRef.current) {
+      if (current !== requestedReferencePointRef.current) {
         return;
       }
       if (result.status !== 'granted') {
-        onLocationFailed();
+        setFailedReferencePoint(current);
         return;
       }
       selectCurrentLocation(result.coordinates);
-      setHasSwitchedToCurrentLocation(true);
     },
   );
 
   const switchToCurrentLocation = useCallback((): Promise<void> => {
     requestedReferencePointRef.current =
       useReferencePointStore.getState().referencePoint;
+    // 다시 시도하는 동안 지난 실패가 남아 있으면 아직 결과가 나오지 않았는데도 실패로 보이므로 시작할 때 거둔다
+    setFailedReferencePoint(null);
     return applyLocationResult();
   }, [applyLocationResult]);
 
+  const isNoticeVisible =
+    referencePoint?.type === 'neighborhood' && !isDismissed;
+
   return {
-    isNoticeVisible: isNeighborhoodReference && !isDismissed,
-    // 거부된 상태에서는 눌러도 위치를 받지 못하고 시트가 열리므로, 화면이 안내 문구를 다르게 쓸 수 있게 알린다
-    isLocationDenied: permissionState === 'denied',
+    isNoticeVisible,
     isLocating: isRequesting,
-    hasSwitchedToCurrentLocation,
+    // 기준을 바꾸면 새 객체가 되므로, 같은 동네로 돌아와도 지난 실패는 보이지 않는다. 안내를 닫았으면 실패도 알리지 않는다
+    isLocationFailed:
+      isNoticeVisible && failedReferencePoint === referencePoint,
     switchToCurrentLocation,
     dismissNotice,
   };
