@@ -4,21 +4,21 @@ import type { SheetStage } from './sheetStage';
 
 type SheetStageState = {
   stage: SheetStage;
-  // 장소 상세를 닫을 때 돌아갈 단계. 상세를 열 때의 단계를 기억해 둔다
-  stageBeforeDetail: SheetStage;
+  // 장소 상세를 닫을 때 돌아갈 단계. 상세가 열려 있지 않으면 null 이다
+  stageBeforeDetail: SheetStage | null;
 };
 
 type SheetStageActions = {
   setStage: (stage: SheetStage) => void;
   selectPin: () => void;
-  openPlaceDetail: () => void;
+  openPlaceDetail: (openStage: SheetStage) => void;
   closePlaceDetail: () => void;
   reset: () => void;
 };
 
 const initialState: SheetStageState = {
   stage: 'half',
-  stageBeforeDetail: 'half',
+  stageBeforeDetail: null,
 };
 
 /*
@@ -29,12 +29,23 @@ export const useSheetStageStore = create<SheetStageState & SheetStageActions>()(
   (set) => ({
     ...initialState,
     setStage: (stage) => set({ stage }),
-    // 핀 요약이 보이도록 시트를 내린다
-    selectPin: () => set({ stage: 'peek' }),
-    openPlaceDetail: () =>
-      set(({ stage }) => ({ stageBeforeDetail: stage, stage: 'half' })),
+    // 핀 요약이 보이도록 시트를 내린다. 상세가 열린 채 핀을 눌렀으면 상세를 닫을 때 핀 요약으로 돌아간다
+    selectPin: () =>
+      set(({ stageBeforeDetail }) => ({
+        stage: 'peek',
+        stageBeforeDetail: stageBeforeDetail === null ? null : 'peek',
+      })),
+    // 상세가 열린 채 다른 장소로 넘어가면 상세 안에서의 단계가 아니라 처음 상세를 열기 전 단계를 지킨다
+    openPlaceDetail: (openStage) =>
+      set(({ stage, stageBeforeDetail }) => ({
+        stageBeforeDetail: stageBeforeDetail ?? stage,
+        stage: openStage,
+      })),
     closePlaceDetail: () =>
-      set(({ stageBeforeDetail }) => ({ stage: stageBeforeDetail })),
+      set(({ stage, stageBeforeDetail }) => ({
+        stage: stageBeforeDetail ?? stage,
+        stageBeforeDetail: null,
+      })),
     reset: () => set(initialState),
   }),
 );
