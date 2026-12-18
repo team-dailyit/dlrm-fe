@@ -33,7 +33,7 @@ function renderPinSelection(options: Options = SEONGSU_500M) {
   return { ...view, renders };
 }
 
-// 스토어는 모듈에 하나만 있어서, 테스트끼리 고른 핀이 남지 않도록 비운다
+// 스토어는 모듈에 하나만 있어서, 테스트끼리 고른 장소가 남지 않도록 비운다
 beforeEach(() => {
   useMapPinStore.getState().clearPinSelection();
 });
@@ -72,7 +72,7 @@ describe('usePinSelection', () => {
   });
 
   describe('숫자 핀을 눌렀을 때', () => {
-    it('장소 목록을 묶인 장소로 가까운 순서 그대로 거르고, 고른 핀은 해제합니다', () => {
+    it('장소 목록을 묶인 장소로 가까운 순서 그대로 거르고, 고른 장소는 해제합니다', () => {
       const { result } = renderPinSelection();
       act(() => result.current.selectPlacePin(2));
 
@@ -86,7 +86,7 @@ describe('usePinSelection', () => {
   });
 
   describe('빈 지도를 눌렀을 때', () => {
-    it('고른 핀과 숫자 핀 거르기를 모두 풉니다', () => {
+    it('고른 장소와 숫자 핀 거르기를 모두 풉니다', () => {
       const { result } = renderPinSelection();
       act(() => result.current.selectClusterPin([3, 1]));
       act(() => result.current.selectPlacePin(1));
@@ -118,7 +118,7 @@ describe('usePinSelection', () => {
       ],
       ['고른 카테고리', { ...SEONGSU_500M, selectedCategoryIds: [POPUP] }],
     ])(
-      '%s 값이 바뀐 첫 렌더부터 고른 핀과 숫자 핀 거르기가 보이지 않습니다',
+      '%s 값이 바뀐 첫 렌더부터 고른 장소와 숫자 핀 거르기가 보이지 않습니다',
       (_, changed) => {
         const { result, rerender, renders } = renderPinSelection();
         act(() => result.current.selectClusterPin([3, 1]));

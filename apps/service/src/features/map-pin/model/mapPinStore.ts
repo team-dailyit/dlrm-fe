@@ -5,7 +5,7 @@ type MapPinState = {
   selectedPlaceId: number | null;
   // 숫자 핀을 눌러 장소 목록을 거른 장소들. null 이면 거르지 않는다
   clusterPlaceIds: number[] | null;
-  // 고를 때의 장소 검색 조건·고른 카테고리. 지금 조건과 다르면 고른 핀과 거르기를 없는 것으로 본다
+  // 고를 때의 장소 검색 조건·고른 카테고리. 지금 조건과 다르면 고른 장소와 거르기를 없는 것으로 본다
   resetKey: string | null;
 };
 

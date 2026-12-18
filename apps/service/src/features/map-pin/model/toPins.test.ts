@@ -11,31 +11,22 @@ const toScreenPointStub = ({ lat, lng }: { lat: number; lng: number }) => ({
   y: lat,
 });
 
-function place(
-  placeId: number,
-  categoryId: number,
-  [x, y]: [number, number],
-  distanceMeters = placeId * 100,
-) {
-  return {
-    placeId,
-    categoryId,
-    coordinates: { lat: y, lng: x },
-    distanceMeters,
-  };
+// 서버가 기준점에서 가까운 순으로 준 장소를 그 순서대로 만든다
+function place(placeId: number, categoryId: number, [x, y]: [number, number]) {
+  return { placeId, categoryId, coordinates: { lat: y, lng: x } };
 }
 
 describe('toPins', () => {
   describe('같은 카테고리 장소가 묶음 거리(40px) 안에 모였을 때', () => {
-    it('숫자 핀 하나로 묶습니다', () => {
-      const popupA = place(1, POPUP, [0, 0]);
-      const popupB = place(2, POPUP, [30, 0]);
+    it('숫자 핀 하나로 묶고, 묶인 장소 중 기준점에 가장 가까운 장소 위치에 둡니다', () => {
+      const nearest = place(1, POPUP, [0, 0]);
+      const farther = place(2, POPUP, [30, 0]);
 
-      expect(toPins([popupA, popupB], toScreenPointStub)).toEqual([
+      expect(toPins([nearest, farther], toScreenPointStub)).toEqual([
         {
           type: 'cluster',
-          coordinates: popupA.coordinates,
-          places: [popupA, popupB],
+          coordinates: nearest.coordinates,
+          places: [nearest, farther],
         },
       ]);
     });
@@ -47,15 +38,6 @@ describe('toPins', () => {
       );
 
       expect(pins).toHaveLength(1);
-    });
-
-    it('숫자 핀은 묶인 장소 중 기준점에 가장 가까운 장소 위치에 둡니다', () => {
-      const far = place(1, POPUP, [0, 0], 800);
-      const nearest = place(2, POPUP, [20, 0], 300);
-
-      const [pin] = toPins([far, nearest], toScreenPointStub);
-
-      expect(pin.coordinates).toEqual(nearest.coordinates);
     });
   });
 
@@ -81,6 +63,46 @@ describe('toPins', () => {
       );
 
       expect(pins.map(({ type }) => type)).toEqual(['place', 'place']);
+    });
+  });
+
+  describe('고른 장소가 있을 때', () => {
+    it('더 가까운 같은 카테고리 장소가 있어도 고른 장소는 그 숫자 핀에 들어가지 않습니다', () => {
+      const nearest = place(1, POPUP, [0, 0]);
+      const selected = place(2, POPUP, [10, 0]);
+      const farther = place(3, POPUP, [20, 0]);
+
+      expect(
+        toPins(
+          [nearest, selected, farther],
+          toScreenPointStub,
+          selected.placeId,
+        ),
+      ).toEqual([
+        {
+          type: 'cluster',
+          coordinates: nearest.coordinates,
+          places: [nearest, farther],
+        },
+        { type: 'place', coordinates: selected.coordinates, place: selected },
+      ]);
+    });
+
+    it('고른 장소가 가장 가까워도 다른 장소가 고른 장소 쪽으로 묶이지 않고, 나머지끼리 숫자 핀으로 묶습니다', () => {
+      const selected = place(1, POPUP, [0, 0]);
+      const popupB = place(2, POPUP, [10, 0]);
+      const popupC = place(3, POPUP, [20, 0]);
+
+      expect(
+        toPins([selected, popupB, popupC], toScreenPointStub, selected.placeId),
+      ).toEqual([
+        { type: 'place', coordinates: selected.coordinates, place: selected },
+        {
+          type: 'cluster',
+          coordinates: popupB.coordinates,
+          places: [popupB, popupC],
+        },
+      ]);
     });
   });
 });
